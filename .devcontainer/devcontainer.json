@@ -32,7 +32,14 @@
   "remoteEnv": {
     // Fine-grained GitHub token for this repository only, taken from the host's environment (never a file
     // in the project). On the host, set HACKATHON_GH_TOKEN in ~/.bashrc and start VS Code from a terminal.
-    "GH_TOKEN": "${localEnv:HACKATHON_GH_TOKEN}"
+    "GH_TOKEN": "${localEnv:HACKATHON_GH_TOKEN}",
+    // Git uses that token for github.com through the GitHub CLI. Set here rather than in ~/.gitconfig, so
+    // VS Code still copies your name and email from the host's ~/.gitconfig into the container.
+    "GIT_CONFIG_COUNT": "2",
+    "GIT_CONFIG_KEY_0": "credential.https://github.com.helper",
+    "GIT_CONFIG_VALUE_0": "",
+    "GIT_CONFIG_KEY_1": "credential.https://github.com.helper",
+    "GIT_CONFIG_VALUE_1": "!gh auth git-credential"
     // Project-specific examples:
     // "PATH": "${containerEnv:PATH}:/home/vscode/.elan/bin",
     // "MODEL_URL": "http://172.17.0.1:11434"   // Ollama container on the host's Docker bridge
