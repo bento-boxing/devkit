@@ -19,12 +19,6 @@ if [ -d .git/hooks ] && { [ ! -e "$hook" ] || grep -q 'devkit' "$hook"; }; then
   echo "post-create: push guard installed"
 fi
 
-# Git pushes and pulls use the repo-scoped token (GH_TOKEN from devcontainer.json) through the GitHub CLI.
-if [ -n "${GH_TOKEN:-}" ]; then
-  gh auth setup-git
-  echo "post-create: git will use GH_TOKEN for github.com"
-fi
-
 # Lists files with the given name, skipping dependency, virtualenv and git folders.
 find_files() {
   find . -maxdepth 3 \( -name node_modules -o -name .venv -o -name .git \) -prune -o -name "$1" -print
