@@ -25,7 +25,7 @@ In the Ubuntu app (not VS Code's terminal):
 hack OWNER/REPO
 ```
 
-- **My repo** (`hack bento-boxing/REPO`): GitHub opens with a token form filled in. Choose **Only select repositories → REPO**, click **Generate token**, paste it into the terminal. Claude commits and pushes.
+- **My repo** (`hack bento-boxing/REPO`): GitHub opens with a token form filled in. Repository access starts on All repositories: change it to **Only select repositories → REPO**, click **Generate token**, paste it into the terminal. Claude commits and pushes.
 - **A teammate's repo**: nothing to set up. Claude commits; I push (below).
 
 Then in VS Code: **Reopen in Container**. Log in to Claude the first time.

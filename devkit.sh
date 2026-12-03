@@ -102,7 +102,8 @@ hack() {
       export HACKATHON_GH_TOKEN="$token"
     else
       echo "devkit: opening GitHub to make a token. On that page:"
-      echo "  - Repository access: Only select repositories -> $name"
+      echo "  - Repository access starts on ALL repositories. Change it to:"
+      echo "      Only select repositories -> $name"
       echo "  - Click Generate token, then copy it"
       _devkit_open "$DEVKIT_GITHUB/settings/personal-access-tokens/new?name=hack-$name&description=devkit+token+for+$repo&target_name=$owner&expires_in=7&contents=write&pull_requests=write"
       while :; do
