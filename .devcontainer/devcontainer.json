@@ -33,13 +33,18 @@
     // Fine-grained GitHub token for this repository only, taken from the host's environment (never a file
     // in the project). On the host, set HACKATHON_GH_TOKEN in ~/.bashrc and start VS Code from a terminal.
     "GH_TOKEN": "${localEnv:HACKATHON_GH_TOKEN}",
-    // Git uses that token for github.com through the GitHub CLI. Set here rather than in ~/.gitconfig, so
-    // VS Code still copies your name and email from the host's ~/.gitconfig into the container.
-    "GIT_CONFIG_COUNT": "2",
-    "GIT_CONFIG_KEY_0": "credential.https://github.com.helper",
+    // Git credentials: only that token, for github.com, through the GitHub CLI. The first two entries clear
+    // every other credential helper, including the one VS Code uses to lend the host's GitHub login to
+    // containers. Set here rather than in ~/.gitconfig, so VS Code still copies your name and email in.
+    "GIT_CONFIG_COUNT": "3",
+    "GIT_CONFIG_KEY_0": "credential.helper",
     "GIT_CONFIG_VALUE_0": "",
     "GIT_CONFIG_KEY_1": "credential.https://github.com.helper",
-    "GIT_CONFIG_VALUE_1": "!gh auth git-credential"
+    "GIT_CONFIG_VALUE_1": "",
+    "GIT_CONFIG_KEY_2": "credential.https://github.com.helper",
+    "GIT_CONFIG_VALUE_2": "!gh auth git-credential",
+    // Fail instead of waiting for a password that will never come (teammates' repos have no token here).
+    "GIT_TERMINAL_PROMPT": "0"
     // Project-specific examples:
     // "PATH": "${containerEnv:PATH}:/home/vscode/.elan/bin",
     // "MODEL_URL": "http://172.17.0.1:11434"   // Ollama container on the host's Docker bridge

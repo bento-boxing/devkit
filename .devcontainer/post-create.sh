@@ -19,6 +19,15 @@ if [ -d .git/hooks ] && { [ ! -e "$hook" ] || grep -q 'devkit' "$hook"; }; then
   echo "post-create: push guard installed"
 fi
 
+# Teammate's repo: no GitHub access in here. Teammates' changes arrive through the read-only relay that
+# hsync keeps up to date on the host: `git fetch devkit` updates origin/* from it.
+relay=${DEVKIT_RELAY:-/devkit-relay}
+if [ -d "$relay" ] && ! git remote get-url devkit >/dev/null 2>&1; then
+  git remote add devkit "$relay"
+  git config remote.devkit.fetch '+refs/remotes/origin/*:refs/remotes/origin/*'
+  echo "post-create: teammate repo, relay remote 'devkit' added"
+fi
+
 # Lists files with the given name, skipping dependency, virtualenv and git folders.
 find_files() {
   find . -maxdepth 3 \( -name node_modules -o -name .venv -o -name .git \) -prune -o -name "$1" -print
