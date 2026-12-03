@@ -1,65 +1,51 @@
-# devkit
+# Hackathon routine
 
-My hackathon devcontainer. It stays out of team repos; teammates never see it.
+First time on a machine? See [SETUP.md](SETUP.md).
 
-## First-time setup (once per machine)
+## Before you leave home (PC)
 
-Needs Docker, VS Code with the Dev Containers extension (plus WSL on the PC), and `gh`. In the Ubuntu app (PC) or the terminal (laptop):
+1. Settings → Windows Update → **Pause for 1 week**.
+2. Turn the PC on. It boots the right Windows by itself. Sign in with your PIN.
+3. Optional: open the Ubuntu app, so Docker is already running.
+4. Press **Win+L** to lock, turn the monitor off, and go.
 
-```
-git clone https://github.com/bento-boxing/devkit.git ~/devkit
-echo 'source ~/devkit/devkit.sh' >> ~/.bashrc
-git config --global user.name "bento-boxing"
-git config --global user.email "211106338+bento-boxing@users.noreply.github.com"
-source ~/.bashrc
-gh auth login
-```
+## At the hackathon
 
-For `gh auth login`, choose GitHub.com, HTTPS, Yes, Login with a web browser. It's only used to push teammates' repos from Ubuntu; it never reaches the container.
+1. **Laptop:** connect to the wifi and check `tailscale status` shows the PC online.
+2. Open the **Remmina** connection to the PC.
+3. **On the PC, in the Ubuntu app** (not VS Code's terminal):
 
-## Hackathon day
+   ```
+   hack OWNER/REPO
+   ```
 
-In the Ubuntu app (not VS Code's terminal):
+   - **Your repo** (`hack bento-boxing/REPO`): GitHub opens with a token form filled in. Repository access starts on **All repositories**: change it to **Only select repositories → REPO**. Click **Generate token**, copy it, paste it into the terminal.
+   - **A teammate's repo:** nothing to do.
 
-```
-hack OWNER/REPO
-```
+4. **In VS Code:** click **Reopen in Container**. Log in to Claude the first time.
+5. **Sharing work:**
+   - Your repo: Claude commits and pushes by itself.
+   - A teammate's repo: when Claude says it's ready, run `hsync REPO` in the Ubuntu app. If it says teammates pushed in the meantime, tell Claude "sync with teammates", then run `hsync REPO` again.
+6. **Coming back later:** `hack OWNER/REPO` reopens the project.
 
-- **My repo** (`hack bento-boxing/REPO`): GitHub opens with a token form filled in. Repository access starts on All repositories: change it to **Only select repositories → REPO**, click **Generate token**, paste it into the terminal. Claude commits and pushes.
-- **A teammate's repo**: nothing to set up. Claude commits; I push (below).
+If the wifi is too weak for Remote Desktop, run `hack OWNER/REPO` on the laptop instead and work there.
 
-Then in VS Code: **Reopen in Container**. Log in to Claude the first time.
-
-Running `hack OWNER/REPO` again later just reopens the project.
-
-Two rules: run Claude only inside the container, and don't run plain `git` commands in `~/projects` from Ubuntu (use `hsync`). Both keep your GitHub login out of Claude's reach.
-
-## Pushing a teammate's repo
-
-When Claude says it's ready to push:
-
-```
-hsync REPO
-```
-
-If it says teammates pushed in the meantime, tell Claude "sync with teammates", then run `hsync REPO` again.
+**Rules:** run Claude only inside the container, and never run plain `git` in `~/projects` from Ubuntu (use `hsync`).
 
 ## Afterwards
 
-```
-hack-done
-```
-
-Then delete the token on the GitHub page it opens (only needed for my own repos).
+1. In the Ubuntu app: `hack-done`, then delete the token on the GitHub page it opens.
+2. Settings → Windows Update → **Resume updates**.
 
 ## Quick fixes
 
 | Problem | Fix |
 | --- | --- |
-| `hack` says the token can't see the repo | You didn't select the repo under Repository access. Make a new token and paste again. |
-| `hack` says to log in first | Run `gh auth login` (see first-time setup). |
-| Push blocked by "devkit push guard" | Tell Claude to `git pull --rebase` (my repo) or "sync with teammates" (teammate's repo), then push again. |
-| Commit says git doesn't know who you are | Run the two `git config --global` lines in Ubuntu, then Ctrl+Shift+P → Rebuild Container. |
+| PC not in `tailscale status` | It's off, asleep or lost power. Work on the laptop from git. |
+| Remote Desktop is laggy | Lower colour depth and quality in the Remmina connection, or switch to your phone hotspot. |
+| `hack` says the token can't see the repo | You didn't pick the repo under **Only select repositories**. Make a new token and paste again. |
+| `hack` says to log in first | Run `gh auth login` (GitHub.com, HTTPS, Yes, Login with a web browser). |
+| Push blocked by "devkit push guard" | Tell Claude to `git pull --rebase` (your repo) or "sync with teammates" (teammate's repo), then push again. |
+| Commit says git doesn't know who you are | Run the two `git config --global` lines from SETUP.md in Ubuntu, then Ctrl+Shift+P → Rebuild Container. |
 | Project needs another tool or language | From Ubuntu (it's read-only inside the container), edit the project's `.devcontainer`: Dockerfile package list, `features`, or `post-create.sh`. Then Rebuild Container. |
-| Changed the kit on GitHub | `devkit-update`, then in the project `rm -rf .devcontainer && hack OWNER/REPO`, then Rebuild Container. |
 | Not sure which terminal you're in | `whoami`: `super` = Ubuntu, `vscode` = inside the container. |
