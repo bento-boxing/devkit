@@ -220,5 +220,5 @@ devcode() {
 
 # Pulls the latest kit. Projects keep their copy until you refresh it: rm -rf .devcontainer, then hack again
 devkit-update() {
-  git -C "$HOME/devkit" pull --ff-only
+  git -C "$HOME/devkit" pull --ff-only && source "$HOME/devkit/devkit.sh" && echo "devkit: updated and reloaded"
 }
