@@ -12,11 +12,13 @@ DEVKIT_RELAYS="$HOME/.local/share/devkit/relay"
 export HACKATHON_GH_TOKEN="$(cat "$DEVKIT_TOKEN_FILE" 2>/dev/null)"
 
 # Opens a URL in the default browser (Windows browser from WSL, or the Linux desktop's).
+# The URL is also printed, to copy by hand if no browser opens.
 _devkit_open() {
   echo "  $1"
-  if command -v wslview >/dev/null 2>&1; then wslview "$1" >/dev/null 2>&1
-  elif command -v explorer.exe >/dev/null 2>&1; then explorer.exe "$1" >/dev/null 2>&1
-  elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$1" >/dev/null 2>&1
+  if command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -NonInteractive -Command "Start-Process '$1'" >/dev/null 2>&1
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$1" >/dev/null 2>&1
   fi
   return 0
 }
@@ -40,21 +42,25 @@ _devkit_harden_vscode() {
   local f="$HOME/.vscode-server/data/Machine/settings.json"
   mkdir -p "$(dirname "$f")"
   python3 - "$f" <<'EOF'
-import json, sys
+import json, os, sys
 path = sys.argv[1]
-try:
-    data = json.load(open(path))
-except Exception:
-    data = {}
+data = {}
+if os.path.exists(path) and open(path).read().strip():
+    try:
+        data = json.load(open(path))
+    except Exception:
+        print('devkit: add "git.enabled": false to ' + path + ' by hand (it has comments, so left untouched)')
+        sys.exit(0)
 if data.get("git.enabled") is not False:
     data["git.enabled"] = False
     json.dump(data, open(path, "w"), indent=2)
 EOF
 }
 
-# Start or reopen a hackathon project.
+# Start or reopen a hackathon project. Run it from the Ubuntu app, not VS Code's terminal.
 #   Your repo:       makes a token for it; Claude commits and pushes.
 #   Teammate's repo: no token; Claude commits, you push with hsync.
+# One saved token at a time: a new one replaces the last.
 hack() {
   local repo="$1" owner name token dir relay team=""
   if [[ ! $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
@@ -63,6 +69,10 @@ hack() {
   fi
   owner=${repo%%/*}
   name=${repo##*/}
+  if [ "$name" = devkit ]; then
+    echo "devkit: not the kit itself. Claude must never be able to push to the code your PC runs."
+    return 1
+  fi
   dir="$HOME/projects/$name"
   relay="$DEVKIT_RELAYS/$name"
   [ "$owner" = "$DEVKIT_ME" ] || team=1
@@ -86,16 +96,17 @@ hack() {
     fi
   else
     # 1. Your repo: reuse the saved token if it already works for this repo, otherwise make a new one.
-    token="$HACKATHON_GH_TOKEN"
+    token=$(cat "$DEVKIT_TOKEN_FILE" 2>/dev/null)
     if _devkit_token_works "$token" "$repo"; then
       echo "devkit: using the saved token for $repo"
+      export HACKATHON_GH_TOKEN="$token"
     else
       echo "devkit: opening GitHub to make a token. On that page:"
       echo "  - Repository access: Only select repositories -> $name"
       echo "  - Click Generate token, then copy it"
       _devkit_open "$DEVKIT_GITHUB/settings/personal-access-tokens/new?name=hack-$name&description=devkit+token+for+$repo&target_name=$owner&expires_in=7&contents=write&pull_requests=write"
       while :; do
-        read -rsp "Paste the token here (hidden), then press Enter: " token
+        read -rsp "Paste the token here (hidden), then press Enter: " token || { echo; return 1; }
         echo
         token=${token//[[:space:]]/}
         if _devkit_token_works "$token" "$repo"; then break; fi
@@ -190,7 +201,7 @@ devkit() {
   local root exclude p
   root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "devkit: run this inside a git repo"; return 1; }
   if [ -e "$root/.devcontainer" ]; then
-    echo "devkit: $root/.devcontainer already exists. To refresh it: rm -rf .devcontainer && devkit"
+    echo "devkit: $root/.devcontainer already exists. To refresh it: rm -rf .devcontainer, then run hack again"
     return 1
   fi
   cp -r "$HOME/devkit/.devcontainer" "$root/" || return 1
@@ -207,7 +218,7 @@ devcode() {
   env -u SSH_AUTH_SOCK code "${1:-.}"
 }
 
-# Pulls the latest kit. Projects keep their copy until you refresh it with: rm -rf .devcontainer && devkit
+# Pulls the latest kit. Projects keep their copy until you refresh it: rm -rf .devcontainer, then hack again
 devkit-update() {
   git -C "$HOME/devkit" pull --ff-only
 }

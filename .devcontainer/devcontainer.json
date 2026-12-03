@@ -17,7 +17,7 @@
     // Claude login, history and personal rules, in a Docker volume unique to this project.
     "source=claude-${devcontainerId},target=/home/vscode/.claude,type=volume",
     // This config folder, read-only, so nothing inside the container can change how the container is built.
-    // Edit these files in ~/devkit, then recopy them into the project.
+    // Edit these files in ~/devkit; to refresh a project, delete its .devcontainer and run hack again.
     "source=${localWorkspaceFolder}/.devcontainer,target=${containerWorkspaceFolder}/.devcontainer,type=bind,readonly"
     // Project-specific example: a cache that should survive rebuilds, e.g. the Lean toolchain:
     // "source=elan-${devcontainerId},target=/home/vscode/.elan,type=volume"
@@ -30,8 +30,8 @@
   // VS Code forwards ports automatically when a dev server starts. List fixed ones here if needed, e.g. [5173, 8000].
   "forwardPorts": [],
   "remoteEnv": {
-    // Fine-grained GitHub token for this repository only, taken from the host's environment (never a file
-    // in the project). On the host, set HACKATHON_GH_TOKEN in ~/.bashrc and start VS Code from a terminal.
+    // Fine-grained GitHub token for this repository only, from the host's environment (never a file in the
+    // project). hack saves it on the host; for teammates' repos hack sets this to "" (no GitHub access).
     "GH_TOKEN": "${localEnv:HACKATHON_GH_TOKEN}",
     // Git credentials: only that token, for github.com, through the GitHub CLI. The first two entries clear
     // every other credential helper, including the one VS Code uses to lend the host's GitHub login to

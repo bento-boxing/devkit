@@ -32,6 +32,8 @@ Then in VS Code: **Reopen in Container**. Log in to Claude the first time.
 
 Running `hack OWNER/REPO` again later just reopens the project.
 
+Two rules: run Claude only inside the container, and don't run plain `git` commands in `~/projects` from Ubuntu (use `hsync`). Both keep your GitHub login out of Claude's reach.
+
 ## Pushing a teammate's repo
 
 When Claude says it's ready to push:
@@ -58,6 +60,6 @@ Then delete the token on the GitHub page it opens (only needed for my own repos)
 | `hack` says to log in first | Run `gh auth login` (see first-time setup). |
 | Push blocked by "devkit push guard" | Tell Claude to `git pull --rebase` (my repo) or "sync with teammates" (teammate's repo), then push again. |
 | Commit says git doesn't know who you are | Run the two `git config --global` lines in Ubuntu, then Ctrl+Shift+P → Rebuild Container. |
-| Project needs another tool or language | Edit the project's `.devcontainer` (Dockerfile package list, `features`, or `post-create.sh`), then Rebuild Container. |
+| Project needs another tool or language | From Ubuntu (it's read-only inside the container), edit the project's `.devcontainer`: Dockerfile package list, `features`, or `post-create.sh`. Then Rebuild Container. |
 | Changed the kit on GitHub | `devkit-update`, then in the project `rm -rf .devcontainer && hack OWNER/REPO`, then Rebuild Container. |
 | Not sure which terminal you're in | `whoami`: `super` = Ubuntu, `vscode` = inside the container. |
