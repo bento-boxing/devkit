@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# devkit push guard: blocks force pushes and remote branch deletion, so teammates' work is never
+# overwritten. Installed into .git/hooks by post-create.sh; never committed.
+# To bypass on purpose (you, not Claude): git push --no-verify
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ $local_sha =~ ^0+$ ]]; then
+    echo "devkit push guard: refusing to delete $remote_ref on the remote." >&2
+    exit 1
+  fi
+  if [[ ! $remote_sha =~ ^0+$ ]] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+    echo "devkit push guard: pushing would overwrite commits on $remote_ref." >&2
+    echo "Run 'git pull --rebase', then push again. Never force-push." >&2
+    exit 1
+  fi
+done
+exit 0
