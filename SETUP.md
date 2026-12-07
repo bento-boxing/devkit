@@ -19,13 +19,19 @@ For `gh auth login`, choose GitHub.com, HTTPS, Yes, Login with a web browser. It
 
 - **Docker:** follow Docker's Ubuntu instructions (they work on Pop!_OS), then `sudo usermod -aG docker $USER`, log out and back in, and check `docker run --rm hello-world` works without sudo.
 - **VS Code:** the .deb version, not the Flatpak (the Flatpak can't reach Docker properly). `code --version` must work in a terminal.
+- **Project folders:** both `hack` and `dev` use `~/projects` unless you set otherwise. On the laptop, these two lines go in `~/.bashrc` **above** the `source` line:
+
+  ```
+  export DEVKIT_HACK_DIR="$HOME/Documents/Hackathons"
+  export DEVKIT_DEV_DIR="$HOME/Documents/own-apps"
+  ```
 - **No tokens in `~/.bashrc`:** only the `source ~/devkit/devkit.sh` line. `hack` and `dev` keep tokens in `~/.config/devkit/`.
 - `hack` and `dev` switch off VS Code's git for normal windows here (it stays on inside containers). If they say to add `"git.enabled": false` by hand, add it in VS Code's settings (Settings → search "git enabled" → untick).
 - The laptop only has what's on GitHub. During a hackathon, push often, so it's a real backup if the PC drops out.
 
 ## Updating the kit
 
-After changing the kit on GitHub, run `devkit-update` on each machine. A project keeps its old copy until you delete its `.devcontainer` (from Ubuntu: `rm -rf ~/projects/REPO/.devcontainer`), run `hack OWNER/REPO` again, then Rebuild Container.
+After changing the kit on GitHub, run `devkit-update` on each machine. A project keeps its old copy until you delete its `.devcontainer` (from Ubuntu or the laptop's terminal: `rm -rf FOLDER/REPO/.devcontainer`), run `hack OWNER/REPO` again, then Rebuild Container.
 
 ## What's in the kit
 

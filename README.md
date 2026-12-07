@@ -30,7 +30,7 @@ First time on a machine? See [SETUP.md](SETUP.md).
 
 If the wifi is too weak for Remote Desktop, run `hack OWNER/REPO` on the laptop instead and work there.
 
-**Rules:** run Claude only inside the container, and never run plain `git` in `~/projects` from Ubuntu (use `hsync`).
+**Rules:** run Claude only inside the container, and never run plain `git` in your project folders from Ubuntu or the laptop's terminal (use `hsync`).
 
 ## Afterwards
 
@@ -42,7 +42,7 @@ If the wifi is too weak for Remote Desktop, run `hack OWNER/REPO` on the laptop 
 For a project of yours that lasts longer than a hackathon, use `dev` instead of `hack`:
 
 ```
-dev bento-boxing/REPO                 # clones into ~/projects/REPO the first time
+dev bento-boxing/REPO                 # clones into your long-term projects folder the first time
 dev bento-boxing/REPO ~/some/folder   # or use a clone you already have
 ```
 

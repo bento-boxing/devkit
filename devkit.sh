@@ -11,6 +11,10 @@ DEVKIT_TOKEN_FILE="$HOME/.config/devkit/token"
 DEVKIT_TOKENS="$HOME/.config/devkit/tokens"            # long-term projects: one token file each
 DEVKIT_DEV_DAYS="${DEVKIT_DEV_DAYS:-90}"               # how long a long-term project's token lasts
 DEVKIT_RELAYS="$HOME/.local/share/devkit/relay"
+# Where projects go. To change them on one machine, set these in ~/.bashrc above the source line, e.g.
+#   export DEVKIT_HACK_DIR="$HOME/Documents/Hackathons"
+DEVKIT_HACK_DIR="${DEVKIT_HACK_DIR:-$HOME/projects}"   # hack
+DEVKIT_DEV_DIR="${DEVKIT_DEV_DIR:-$HOME/projects}"     # dev
 
 # The current hackathon token, read from its file so every new terminal (and VS Code) gets it.
 export HACKATHON_GH_TOKEN="$(cat "$DEVKIT_TOKEN_FILE" 2>/dev/null)"
@@ -106,7 +110,7 @@ hack() {
     echo "devkit: not the kit itself. Claude must never be able to push to the code your PC runs."
     return 1
   fi
-  dir="$HOME/projects/$name"
+  dir="$DEVKIT_HACK_DIR/$name"
   relay="$DEVKIT_RELAYS/$name"
   [ "$owner" = "$DEVKIT_ME" ] || team=1
 
@@ -118,7 +122,7 @@ hack() {
       return 1
     fi
     if [ ! -d "$dir/.git" ]; then
-      mkdir -p "$HOME/projects"
+      mkdir -p "$DEVKIT_HACK_DIR"
       env -u GH_TOKEN gh repo clone "$repo" "$dir" || return 1
     fi
     if [ ! -d "$relay" ]; then
@@ -141,7 +145,7 @@ hack() {
       echo "devkit: token saved"
     fi
     if [ ! -d "$dir/.git" ]; then
-      mkdir -p "$HOME/projects"
+      mkdir -p "$DEVKIT_HACK_DIR"
       GH_TOKEN="$token" gh repo clone "$repo" "$dir" || return 1
     fi
   fi
@@ -172,7 +176,7 @@ hack() {
 #   hsync REPO
 hsync() {
   local name="${1:-$(basename "$PWD")}" dir relay branch ahead
-  dir="$HOME/projects/$name"
+  dir="$DEVKIT_HACK_DIR/$name"
   relay="$DEVKIT_RELAYS/$name"
   if [ ! -d "$relay" ]; then
     echo "devkit: no relay for $name. hsync is for teammates' repos; in your own repos Claude pushes."
@@ -219,7 +223,7 @@ hack-done() {
 }
 
 # Start or reopen a long-term project of yours. Run it from the Ubuntu app (PC) or a terminal (laptop).
-#   dev OWNER/REPO            clones into ~/projects/REPO the first time
+#   dev OWNER/REPO            clones into $DEVKIT_DEV_DIR/REPO the first time
 #   dev OWNER/REPO FOLDER     uses a clone you already have somewhere else
 # Unlike hack, each project has its own token ($DEVKIT_DEV_DAYS days), kept in its own file and
 # mounted read-only into that project's container only. Several projects can be open at once, and
@@ -241,7 +245,7 @@ dev() {
     echo "  (teammates' repos never use a token, so hack works for long-term ones too)"
     return 1
   fi
-  dir="${2:-$HOME/projects/$name}"
+  dir="${2:-$DEVKIT_DEV_DIR/$name}"
   dir="${dir%/}"
   if [ -e "$dir" ] && [ ! -d "$dir/.git" ]; then
     echo "devkit: $dir exists but isn't a git clone."
