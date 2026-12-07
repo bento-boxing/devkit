@@ -20,3 +20,11 @@ RUN apt-get update \
     # Mount point for the Claude volume, owned by vscode so the volume is too
     && mkdir -p /home/vscode/.claude \
     && chown vscode:vscode /home/vscode/.claude
+
+# Long-term projects (dev): the project's token is a read-only file at /devkit-token instead of GH_TOKEN.
+# This wrapper hands it to gh, read fresh on every call, so a renewed token works without a rebuild.
+# git pushes go through gh too (the credential helper in devcontainer.json). Elsewhere it changes nothing.
+RUN printf '%s\n' '#!/bin/sh' \
+      'if [ -z "$GH_TOKEN" ] && [ -r /devkit-token ]; then GH_TOKEN=$(cat /devkit-token); export GH_TOKEN; fi' \
+      'exec /usr/bin/gh "$@"' > /usr/local/bin/gh \
+    && chmod 755 /usr/local/bin/gh

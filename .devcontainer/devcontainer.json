@@ -32,6 +32,7 @@
   "remoteEnv": {
     // Fine-grained GitHub token for this repository only, from the host's environment (never a file in the
     // project). hack saves it on the host; for teammates' repos hack sets this to "" (no GitHub access).
+    // Long-term projects (dev) set this to "" and mount their own token file at /devkit-token instead.
     "GH_TOKEN": "${localEnv:HACKATHON_GH_TOKEN}",
     // Git credentials: only that token, for github.com, through the GitHub CLI. The first two entries clear
     // every other credential helper, including the one VS Code uses to lend the host's GitHub login to
@@ -56,7 +57,9 @@
       // Remove these two lines to go back to being asked.
       "settings": {
         "claudeCode.allowDangerouslySkipPermissions": true,
-        "claudeCode.initialPermissionMode": "bypassPermissions"
+        "claudeCode.initialPermissionMode": "bypassPermissions",
+        // On the laptop, hack and dev switch VS Code's git off for host windows. Inside the container it's safe.
+        "git.enabled": true
       }
     }
   }

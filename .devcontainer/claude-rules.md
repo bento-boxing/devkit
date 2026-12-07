@@ -14,6 +14,7 @@ These apply in every project opened in this container. Teammates work on the sam
 When a piece of work is finished and committed, share it:
 
 - **If this repo has no `devkit` remote** (the user's own repo): run `git pull --rebase`, then `git push`. If the push is rejected, pull again and resolve conflicts; never force.
+  - **If `/devkit-token` exists** (a long-term project): unless the user says to push to the main branch, do the work on a new branch, push that branch, and open a pull request with `gh pr create`. Tell the user the PR link.
 - **If this repo has a `devkit` remote** (a teammate's repo): there is no GitHub access here, by design. Don't try to push or look for credentials. To get teammates' changes, run `git fetch devkit` then `git rebase origin/<current branch>`. Then tell the user: **"Ready to push: run `hsync <repo name>` in Ubuntu."**
 
 ## Code must run outside this container

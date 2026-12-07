@@ -37,6 +37,23 @@ If the wifi is too weak for Remote Desktop, run `hack OWNER/REPO` on the laptop 
 1. In the Ubuntu app: `hack-done`, then delete the token on the GitHub page it opens.
 2. Settings → Windows Update → **Resume updates**.
 
+## Long-term projects
+
+For a project of yours that lasts longer than a hackathon, use `dev` instead of `hack`:
+
+```
+dev bento-boxing/REPO                 # clones into ~/projects/REPO the first time
+dev bento-boxing/REPO ~/some/folder   # or use a clone you already have
+```
+
+- The project gets **its own token**, lasting 90 days, used only by that project's container. Several projects can be open at once, and VS Code never needs closing.
+- On the token page, pick **Only select repositories → REPO**, as for `hack`.
+- When the token runs out, run `dev bento-boxing/REPO` again and paste a new one. No rebuild needed.
+- Claude works on a branch and opens a pull request, unless you tell it to push to main. For anything you care about, also turn on branch protection for main on GitHub (Settings → Branches), since that's the guard Claude can't get around.
+- Keep real secrets (production API keys) out of the project folder: Claude can read everything in it.
+- Finished with a project: `dev-done bento-boxing/REPO`, then delete the token on the page it opens.
+- Teammates' long-term repos: just use `hack`. They never use a token, so nothing expires.
+
 ## Quick fixes
 
 | Problem | Fix |
@@ -48,4 +65,6 @@ If the wifi is too weak for Remote Desktop, run `hack OWNER/REPO` on the laptop 
 | Push blocked by "devkit push guard" | Tell Claude to `git pull --rebase` (your repo) or "sync with teammates" (teammate's repo), then push again. |
 | Commit says git doesn't know who you are | Run the two `git config --global` lines from SETUP.md in Ubuntu, then Ctrl+Shift+P → Rebuild Container. |
 | Project needs another tool or language | From Ubuntu (it's read-only inside the container), edit the project's `.devcontainer`: Dockerfile package list, `features`, or `post-create.sh`. Then Rebuild Container. |
+| `dev` says the `.devcontainer` came from hack or an older kit | Copy out any project-specific changes, then follow the `rm -rf` line it prints, and Rebuild Container. |
+| In a `dev` project, `gh` or `git push` has no access | Run `dev OWNER/REPO` again outside the container to renew the token. If it still fails, Rebuild Container. |
 | Not sure which terminal you're in | `whoami`: `super` = Ubuntu, `vscode` = inside the container. |

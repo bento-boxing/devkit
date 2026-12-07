@@ -1,11 +1,15 @@
 # devkit shell commands. Load them from ~/.bashrc with:  source ~/devkit/devkit.sh
-#   hack OWNER/REPO   start or reopen a hackathon project
-#   hsync REPO        push a teammate's repo (and fetch their changes for Claude)
-#   hack-done         forget the token after the hackathon
+#   hack OWNER/REPO          start or reopen a hackathon project
+#   hsync REPO               push a teammate's repo (and fetch their changes for Claude)
+#   hack-done                forget the token after the hackathon
+#   dev OWNER/REPO [FOLDER]  start or reopen a long-term project of yours, with its own token
+#   dev-done OWNER/REPO      forget a long-term project's token
 
 DEVKIT_ME="${DEVKIT_ME:-bento-boxing}"                 # your GitHub username: repos you own get a token
 DEVKIT_GITHUB="${DEVKIT_GITHUB:-https://github.com}"
 DEVKIT_TOKEN_FILE="$HOME/.config/devkit/token"
+DEVKIT_TOKENS="$HOME/.config/devkit/tokens"            # long-term projects: one token file each
+DEVKIT_DEV_DAYS="${DEVKIT_DEV_DAYS:-90}"               # how long a long-term project's token lasts
 DEVKIT_RELAYS="$HOME/.local/share/devkit/relay"
 
 # The current hackathon token, read from its file so every new terminal (and VS Code) gets it.
@@ -28,6 +32,27 @@ _devkit_token_works() {
   [ -n "$1" ] && GH_TOKEN="$1" gh api "repos/$2" --silent >/dev/null 2>&1
 }
 
+# Opens GitHub's token form for OWNER/REPO and asks until a pasted token works. Prints the token.
+#   token=$(_devkit_new_token OWNER/REPO DAYS TOKEN-NAME)
+_devkit_new_token() {
+  local repo="$1" days="$2" label="$3" owner=${1%%/*} name=${1##*/} token
+  {
+    echo "devkit: opening GitHub to make a token. On that page:"
+    echo "  - Repository access starts on ALL repositories. Change it to:"
+    echo "      Only select repositories -> $name"
+    echo "  - Click Generate token, then copy it"
+    _devkit_open "$DEVKIT_GITHUB/settings/personal-access-tokens/new?name=$label&description=devkit+token+for+$repo&target_name=$owner&expires_in=$days&contents=write&pull_requests=write"
+  } >&2
+  while :; do
+    read -rsp "Paste the token here (hidden), then press Enter: " token || { echo >&2; return 1; }
+    echo >&2
+    token=${token//[[:space:]]/}
+    if _devkit_token_works "$token" "$repo"; then break; fi
+    echo "devkit: that token can't see $repo. Check you selected $name under Repository access. Ctrl+C to stop." >&2
+  done
+  printf '%s' "$token"
+}
+
 # Git for the relay copy: your own GitHub login, no hooks, and only settings Ubuntu controls.
 _devkit_relay_git() {
   local relay="$1"; shift
@@ -35,11 +60,19 @@ _devkit_relay_git() {
       -C "$relay" "$@"
 }
 
-# On the PC: stop VS Code running git on the Ubuntu side of a project. Inside containers git still works.
+# Stop VS Code running git on the host side of a project. Inside containers git still works.
 # (Git settings Claude could change in a project must never run with your GitHub login.)
+#   PC:     VS Code windows connected to Ubuntu (WSL).
+#   Laptop: every VS Code window; devcontainer.json turns it back on inside containers.
 _devkit_harden_vscode() {
-  grep -qi microsoft /proc/version 2>/dev/null || return 0
-  local f="$HOME/.vscode-server/data/Machine/settings.json"
+  local f
+  [ "$(uname -s)" = Linux ] || return 0
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    f="$HOME/.vscode-server/data/Machine/settings.json"
+  else
+    f="$HOME/.config/Code/User/settings.json"
+  fi
+  grep -qE '"git\.enabled"[[:space:]]*:[[:space:]]*false' "$f" 2>/dev/null && return 0
   mkdir -p "$(dirname "$f")"
   python3 - "$f" <<'EOF'
 import json, os, sys
@@ -101,18 +134,7 @@ hack() {
       echo "devkit: using the saved token for $repo"
       export HACKATHON_GH_TOKEN="$token"
     else
-      echo "devkit: opening GitHub to make a token. On that page:"
-      echo "  - Repository access starts on ALL repositories. Change it to:"
-      echo "      Only select repositories -> $name"
-      echo "  - Click Generate token, then copy it"
-      _devkit_open "$DEVKIT_GITHUB/settings/personal-access-tokens/new?name=hack-$name&description=devkit+token+for+$repo&target_name=$owner&expires_in=7&contents=write&pull_requests=write"
-      while :; do
-        read -rsp "Paste the token here (hidden), then press Enter: " token || { echo; return 1; }
-        echo
-        token=${token//[[:space:]]/}
-        if _devkit_token_works "$token" "$repo"; then break; fi
-        echo "devkit: that token can't see $repo. Check you selected $name under Repository access. Ctrl+C to stop."
-      done
+      token=$(_devkit_new_token "$repo" 7 "hack-$name") || return 1
       mkdir -p "$(dirname "$DEVKIT_TOKEN_FILE")"
       (umask 077 && printf '%s' "$token" > "$DEVKIT_TOKEN_FILE")
       export HACKATHON_GH_TOKEN="$token"
@@ -193,6 +215,87 @@ hack-done() {
   rm -f "$DEVKIT_TOKEN_FILE"
   export HACKATHON_GH_TOKEN=""
   echo "devkit: token removed from this machine. Delete it on GitHub too (opening the page):"
+  _devkit_open "$DEVKIT_GITHUB/settings/personal-access-tokens"
+}
+
+# Start or reopen a long-term project of yours. Run it from the Ubuntu app (PC) or a terminal (laptop).
+#   dev OWNER/REPO            clones into ~/projects/REPO the first time
+#   dev OWNER/REPO FOLDER     uses a clone you already have somewhere else
+# Unlike hack, each project has its own token ($DEVKIT_DEV_DAYS days), kept in its own file and
+# mounted read-only into that project's container only. Several projects can be open at once, and
+# VS Code never needs restarting. When a token runs out, run dev again: the new one works without a rebuild.
+dev() {
+  local repo="$1" owner name dir tokfile token
+  if [[ ! $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+    echo "Usage: dev OWNER/REPO [FOLDER]   (e.g. dev $DEVKIT_ME/my-app)"
+    return 1
+  fi
+  owner=${repo%%/*}
+  name=${repo##*/}
+  if [ "$name" = devkit ]; then
+    echo "devkit: not the kit itself. Claude must never be able to push to the code your PC runs."
+    return 1
+  fi
+  if [ "$owner" != "$DEVKIT_ME" ]; then
+    echo "devkit: $repo is a teammate's repo. Use: hack $repo"
+    echo "  (teammates' repos never use a token, so hack works for long-term ones too)"
+    return 1
+  fi
+  dir="${2:-$HOME/projects/$name}"
+  dir="${dir%/}"
+  if [ -e "$dir" ] && [ ! -d "$dir/.git" ]; then
+    echo "devkit: $dir exists but isn't a git clone."
+    return 1
+  fi
+  if [ -e "$dir/.devcontainer" ] && ! grep -q 'target=/devkit-token' "$dir/.devcontainer/devcontainer.json" 2>/dev/null; then
+    echo "devkit: this project's .devcontainer came from hack or an older kit, so it doesn't use its own token."
+    echo "  Copy out any project-specific changes in .devcontainer first, then:"
+    echo "    rm -rf \"$dir/.devcontainer\" && dev $repo${2:+ \"$dir\"}"
+    echo "  and in VS Code: Ctrl+Shift+P -> Rebuild Container"
+    return 1
+  fi
+  tokfile="$DEVKIT_TOKENS/${owner}__$name"
+
+  # 1. This project's own token: reuse it while it works, otherwise make a new one.
+  token=$(cat "$tokfile" 2>/dev/null)
+  if _devkit_token_works "$token" "$repo"; then
+    echo "devkit: using $name's own token"
+  else
+    [ -n "$token" ] && echo "devkit: $name's token has expired or was deleted, so making a new one."
+    token=$(_devkit_new_token "$repo" "$DEVKIT_DEV_DAYS" "dev-$name") || return 1
+    (umask 077 && mkdir -p "$DEVKIT_TOKENS")
+    # Written into the same file (never replaced), so a running container sees the new token at once.
+    (umask 077 && printf '%s' "$token" > "$tokfile")
+    echo "devkit: token saved for $name (lasts $DEVKIT_DEV_DAYS days)"
+  fi
+  if [ ! -d "$dir/.git" ]; then
+    mkdir -p "$(dirname "$dir")"
+    GH_TOKEN="$token" gh repo clone "$repo" "$dir" || return 1
+  fi
+
+  # 2. Add the devcontainer (first time only): no token from VS Code, this project's token file instead.
+  cd "$dir" || return 1
+  if [ ! -e .devcontainer ]; then
+    devkit || return 1
+    sed -i 's|"GH_TOKEN": "${localEnv:HACKATHON_GH_TOKEN}"|"GH_TOKEN": ""|' .devcontainer/devcontainer.json
+    sed -i "/\"mounts\": \[/a\\    \"source=$tokfile,target=/devkit-token,type=bind,readonly\"," .devcontainer/devcontainer.json
+  fi
+
+  _devkit_harden_vscode
+  devcode
+  echo "devkit: in VS Code, click Reopen in Container."
+}
+
+# Stop a long-term project's access: forget its token here and open GitHub to delete it.
+#   dev-done OWNER/REPO
+dev-done() {
+  local repo="$1"
+  if [[ ! $repo =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+    echo "Usage: dev-done OWNER/REPO"
+    return 1
+  fi
+  rm -f "$DEVKIT_TOKENS/${repo%%/*}__${repo##*/}"
+  echo "devkit: ${repo##*/}'s token removed from this machine. Delete it on GitHub too (opening the page):"
   _devkit_open "$DEVKIT_GITHUB/settings/personal-access-tokens"
 }
 
