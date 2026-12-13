@@ -60,6 +60,19 @@ while IFS= read -r req; do
   "$dir/.venv/bin/pip" install -r "$req"
 done < <(find_files requirements.txt)
 
+# Claude plugins: the Claude volume starts empty in each container, so install them here.
+# A failure (e.g. no network) only prints a warning, so it never blocks the rest of the setup.
+git lfs install --skip-repo >/dev/null
+for step in \
+  "plugin install frontend-design@claude-plugins-official" \
+  "plugin marketplace add https://github.com/zarazhangrui/frontend-slides" \
+  "plugin install frontend-slides@frontend-slides" \
+  "plugin install hyperframes@claude-plugins-official"; do
+  # shellcheck disable=SC2086
+  claude $step >/dev/null 2>&1 && echo "post-create: claude $step" \
+    || echo "post-create: WARNING, failed: claude $step (run it by hand in the container)"
+done
+
 # Project-specific steps go below. Example from a Lean project:
 #
 # export PATH="$HOME/.elan/bin:$PATH"

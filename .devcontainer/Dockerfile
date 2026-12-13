@@ -16,6 +16,10 @@ RUN apt-get update \
        python3-venv \
        # JSON on the command line, handy for APIs
        jq \
+       # Video encoding: HyperFrames renders MP4s with it
+       ffmpeg \
+       # Large files in git: the HyperFrames plugin repo uses it
+       git-lfs \
     && rm -rf /var/lib/apt/lists/* \
     # Mount point for the Claude volume, owned by vscode so the volume is too
     && mkdir -p /home/vscode/.claude \
