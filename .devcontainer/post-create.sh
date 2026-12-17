@@ -67,7 +67,9 @@ for step in \
   "plugin install frontend-design@claude-plugins-official" \
   "plugin marketplace add https://github.com/zarazhangrui/frontend-slides" \
   "plugin install frontend-slides@frontend-slides" \
-  "plugin install hyperframes@claude-plugins-official"; do
+  "plugin install hyperframes@claude-plugins-official" \
+  "plugin marketplace add https://github.com/blader/humanizer" \
+  "plugin install humanizer@humanizer"; do
   # shellcheck disable=SC2086
   claude $step >/dev/null 2>&1 && echo "post-create: claude $step" \
     || echo "post-create: WARNING, failed: claude $step (run it by hand in the container)"
